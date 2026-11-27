@@ -43,7 +43,18 @@
     }
 
     function damage(report) {
-        const ai = report.originalAi;
+        const demoDamage = vocabulary.displayLabelFor(report.demoDamageCategory);
+        if (demoDamage && !report.demoAiAssessment) {
+            return {
+                title: demoDamage,
+                note: 'Demo report',
+                fields: [['Category', report.citizenCategory || demoDamage], ['Evidence source', 'Labeled dataset photos'],
+                    ['AI assessment', 'Not run']],
+                corrected: false,
+                model: null
+            };
+        }
+        const ai = report.demoAiAssessment || report.originalAi;
         const reviewRequired = [report.evidenceStatus, ai?.status].includes('EVIDENCE_REVIEW_REQUIRED');
         const selected = report.citizenCategory || null;
         const accepted = !reviewRequired && Boolean(ai?.detected && ai.status === 'DETECTED' && ai.canonical_class);
@@ -65,10 +76,24 @@
                 ['Confidence', vocabulary.confidence(report.ai_confidence)]];
         if (canonical) fields.push([accepted ? 'Original YOLO prediction' : 'Provisional candidate', name]);
         const confidence = number(ai?.confidence);
-        if (canonical && confidence !== null && confidence >= 0 && confidence <= 1) fields.push(['Original AI confidence', `${Math.round(confidence * 10000) / 100}%`]);
+        if (canonical && confidence !== null && confidence >= 0 && confidence <= 1) {
+            const percentage = demoDamage ? (confidence * 100).toFixed(2) : Math.round(confidence * 10000) / 100;
+            fields.push(['Original AI confidence', `${percentage}%`]);
+        }
         if (corrected || (!accepted && ai?.suggested_category)) fields.push(['AI-suggested category', ai.suggested_category]);
         if (reviewRequired) note = 'Check that both photos show the issue from different views.';
-        const model = vocabulary.reportModelDisplayName(report);
+        if (demoDamage) {
+            note = accepted ? `AI detected ${name} in both sample photos.` : 'AI assessment of the sample photos.';
+            if (!canonical) {
+                ai.photos?.forEach((photo, index) => {
+                    const prediction = photo.candidate?.display_name;
+                    const score = number(photo.candidate?.confidence);
+                    if (prediction) fields.push([`Photo ${index + 1} prediction`,
+                        score === null ? prediction : `${prediction} (${(score * 100).toFixed(2)}%)`]);
+                });
+            }
+        }
+        const model = vocabulary.reportModelDisplayName({ ...report, originalAi: ai });
         if (model && !reviewRequired) fields.push(['AI model', model]);
         return { title, note, fields, corrected, model: reviewRequired ? null : model };
     }
@@ -93,6 +118,8 @@
         if (date(report.created_at)) events.push({ title: 'Report submitted', time: report.created_at, description: 'Evidence and report information received.' });
         for (const row of Array.isArray(rows) ? rows : []) {
             if (!statuses[row.new_status] || !date(row.created_at)) continue;
+            if (report.demoDamageCategory && row.new_status === 'pending' && !row.old_status &&
+                dates.timestamp(row.created_at) === dates.timestamp(report.created_at)) continue;
             events.push({ title: statuses[row.new_status], time: row.created_at,
                   actor: row.changed_by_username || null,
                 proofs: row.proofs || [],

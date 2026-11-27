@@ -69,6 +69,7 @@ function createCommunityPublicationService({ getDatabase, repository, community,
     const initial = await repository.lockReport(reportId, getDatabase());
     if (!initial) throw new NotFoundError('Report not found.');
     if (Number(initial.submitted_by) !== Number(user.id)) throw new ForbiddenError('Only your own reports may be shared.');
+    if (rules.isDemoReport(initial)) throw new ForbiddenError('Demo reports are private and cannot be shared to the Community Feed.');
     const scope = initial.barangay_id;
     const body = rules.text(input.body ?? initial.description ?? '', 2000);
     const hash = media.fingerprint({ reportId, body }, files);

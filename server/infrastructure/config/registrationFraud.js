@@ -17,7 +17,7 @@ const development = process.env.NODE_ENV === 'development' && !process.env.VERCE
 const isolated = development && isLoopbackHost(config.HOST) && isLoopbackHost(config.DB_HOST) &&
   config.DB_DRIVER === 'mysql' && config.DB_TARGET === 'local' && /^[a-zA-Z0-9_]+_test$/.test(config.DB_NAME);
 const disabled = isolated && setting === 'false';
-const basicEnabled = isolated && process.env.REGISTRATION_BASIC_CITIZEN_ENABLED === 'true' &&
+const basicEnabled = isolated && process.env.REGISTRATION_BASIC_CITIZEN_ENABLED  &&
   (disabled || (!process.env.REGISTRATION_VERIFIER_URL && !process.env.REGISTRATION_VERIFIER_SECRET));
 const allowOutsideScan = isolated && process.env.REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN === 'true';
 

@@ -2,7 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { randomUUID, createHash } = require('node:crypto');
 const sharp = require('sharp');
-const { getImageStorage } = require('./storageFactory');
+const { getImageStorage, getReportImageReadUrl } = require('./storageFactory');
 const { UPLOAD_ROOT } = require('./uploadDirectory');
 const localEvidence = require('./localEvidence.adapter');
 const imageInput = require('./imageInput.adapter');
@@ -53,7 +53,7 @@ async function read(reference) {
     try { return await fs.readFile(await localEvidence.resolve(reference)); }
     catch { throw new NotFoundError('Community photo unavailable.'); }
   }
-  const url = await getImageStorage().getReadUrl(reference);
+  const url = await getReportImageReadUrl(reference);
   const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: 'error' });
   if (!response.ok) throw new NotFoundError('Community photo unavailable.');
   const reader = response.body.getReader();
@@ -74,7 +74,7 @@ async function read(reference) {
 async function readAttachment(reference) {
   if (typeof reference !== 'string' || !reference.trim()) return null;
   if (reference.startsWith('supabase:')) {
-    const url = await getImageStorage().getReadUrl(reference);
+    const url = await getReportImageReadUrl(reference);
     const response = await fetch(url, { signal: AbortSignal.timeout(10000), redirect: 'error' });
     if (!response.ok) return null;
     return Buffer.from(await response.arrayBuffer());

@@ -9,6 +9,7 @@ const SupabaseStorageAdapter =
 
 let storageInstance;
 let currentDriver;
+let supabaseReadStorage;
 
 function getImageStorage() {
     if (storageInstance && currentDriver === env.STORAGE_DRIVER) {
@@ -37,6 +38,16 @@ function getImageStorage() {
 function resetStorage() {
     storageInstance = null;
     currentDriver = null;
+    supabaseReadStorage = null;
+}
+
+function getReportImageReadUrl(reference) {
+    if (!reference.startsWith('supabase:') || env.STORAGE_DRIVER === 'supabase') {
+        return getImageStorage().getReadUrl(reference);
+    }
+    // Legacy reports can still reference Supabase after new uploads move to local storage.
+    supabaseReadStorage ??= new SupabaseStorageAdapter(env);
+    return supabaseReadStorage.getReadUrl(reference);
 }
 
 function setStorageInstance(instance, driver = env.STORAGE_DRIVER) {
@@ -44,4 +55,4 @@ function setStorageInstance(instance, driver = env.STORAGE_DRIVER) {
     currentDriver = driver;
 }
 
-module.exports = { getImageStorage, resetStorage, setStorageInstance };
+module.exports = { getImageStorage, getReportImageReadUrl, resetStorage, setStorageInstance };

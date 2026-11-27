@@ -6,7 +6,7 @@ class CommunityPublicationRepository {
     return db.query(`SELECT id, status, role, token_version FROM users WHERE role = 'admin' ORDER BY id${locked()}`);
   }
   async lockReport(id, db) {
-    return (await db.query(`SELECT id, submitted_by, barangay_id, barangay, jurisdiction_source, status, description FROM reports WHERE id = ?${locked()}`, [id]))[0] || null;
+    return (await db.query(`SELECT id, submitted_by, barangay_id, barangay, jurisdiction_source, status, description, submission_assessment FROM reports WHERE id = ?${locked()}`, [id]))[0] || null;
   }
   async find(report, db = getDatabase(), lock = false) {
     return (await db.query(`SELECT * FROM community_publication_requests WHERE report_id = ?${lock ? locked() : ''}`, [report]))[0] || null;

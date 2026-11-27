@@ -23,6 +23,7 @@
         const photos = options.publication ? data.publicMedia : view.evidence(report, apiBase);
         const landmark = !options.publication && report.landmark ? report.landmark : null;
         const landmarkUrl = landmark ? view.imageUrl(landmark.imagePath, apiBase) : null;
+        const landmarkSource = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/.test(landmark?.source || '') ? landmark.source : null;
         const gps = options.publication ? null : view.coordinates(report);
         const accuracy = view.number(report.gps_accuracy);
         const status = view.statuses[report.status] || 'Status not recorded';
@@ -74,18 +75,24 @@
                     <button type="button" class="rd-icon-button" data-carousel="next" aria-label="Next photo"><i class="bx bx-chevron-right" aria-hidden="true"></i></button>
                 </div>
             </section>
-            <section class="rd-summary" aria-labelledby="${pid('damageHeading')}"><h2 id="${pid('damageHeading')}">Reported Damage</h2>
+            <section class="rd-summary" aria-labelledby="${pid('damageHeading')}">
+                <div class="${landmark ? 'rd-damage-and-landmark' : ''}">
+                <div><h2 id="${pid('damageHeading')}">Reported Damage</h2>
                 <p class="rd-damage-title">${escape(damage.title)}</p><p class="rd-note">${escape(damage.note)}</p>
                 ${damage.fields.length ? `<dl class="rd-facts">${damage.fields.map(([label, value]) => row(label, value)).join('')}</dl>` : ''}
+                </div>
+                ${landmark ? `<section class="rd-landmark-section" aria-labelledby="${pid('landmarkHeading')}">
+                    <h3 id="${pid('landmarkHeading')}">${landmarkSource ? 'Reference Landmark' : 'Nearby Landmark'}</h3>
+                    ${landmarkUrl ? `<div class="rd-landmark-photo"><img data-evidence-url="${escape(landmarkUrl)}" alt="Landmark photo" referrerpolicy="no-referrer" loading="lazy"></div>` : ''}
+                    <p class="rd-landmark-description">${escape(landmark.description || '')}
+                        ${landmarkSource ? `<small class="rd-landmark-credit">Photo by <a href="${escape(landmarkSource)}" target="_blank" rel="noopener noreferrer">Patrickroque01 on Wikimedia Commons</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></small>` : ''}
+                    </p>
+                </section>` : ''}
+                </div>
             </section>
         </div>
         <div class="rd-details-grid">
             <section class="rd-section rd-description-section" aria-labelledby="${pid('descriptionHeading')}"><h2 id="${pid('descriptionHeading')}"><i class="bx bx-file" aria-hidden="true"></i>Description</h2><p class="rd-description">${escape(report.description || 'Description not recorded.')}</p></section>
-            ${landmark ? `<section class="rd-section rd-landmark-section" aria-labelledby="${pid('landmarkHeading')}">
-                <h2 id="${pid('landmarkHeading')}"><i class="bx bx-map-pin" aria-hidden="true"></i>Nearby Landmark</h2>
-                ${landmarkUrl ? `<div class="rd-landmark-photo"><img data-evidence-url="${escape(landmarkUrl)}" alt="Nearby landmark photo" referrerpolicy="no-referrer" loading="lazy"></div>` : ''}
-                <p class="rd-landmark-description">${escape(landmark.description || '')}</p>
-            </section>` : ''}
             <section class="rd-section rd-location" aria-labelledby="${pid('locationHeading')}">
                 <div><h2 id="${pid('locationHeading')}"><i class="bx bx-map" aria-hidden="true"></i>Location</h2>
                     <h3 class="rd-location-address">${escape(report.location || 'Address not recorded')}</h3><p>${escape(report.barangay || 'Barangay not recorded')}</p>
@@ -259,7 +266,7 @@
             metadata.parentElement.append(headingLine); headingLine.append(metadata, container.querySelector('.rd-status'));
             const top = document.createElement('div'); top.className = 'rd-staff-top';
             const overview = container.querySelector('.rd-overview'), detailsGrid = container.querySelector('.rd-details-grid'), summary = container.querySelector('.rd-summary');
-            top.append(container.querySelector('.rd-carousel'), ...(options.role === 'admin' ? [] : [summary]), container.querySelector('.rd-description-section'), container.querySelector('.rd-location'));
+            top.append(container.querySelector('.rd-carousel'), ...(options.role === 'admin' && !landmark ? [] : [summary]), container.querySelector('.rd-description-section'), container.querySelector('.rd-location'));
             overview.before(top); overview.remove(); detailsGrid.remove();
             const panel = container.querySelector('.rd-workflow-grid'), columns = document.createElement('div'); columns.className = 'rd-staff-columns';
             const left = document.createElement('div'); left.className = 'rd-staff-left';
@@ -274,7 +281,7 @@
                 const toolGrid = document.createElement('div'); toolGrid.className = 'rd-staff-tool-grid';
                 toolGrid.append(operation);
                 tools.append(toolGrid); left.insertBefore(tools, left.querySelector('.rd-citizen-comments'));
-            } else if (options.role === 'admin') summary.remove();
+            } else if (options.role === 'admin' && !landmark) summary.remove();
             root.requestAnimationFrame?.(() => { if (!destroyed) map?.invalidateSize(); });
         }
 

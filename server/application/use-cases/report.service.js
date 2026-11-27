@@ -6,6 +6,7 @@ const { STATUS } = require('../../domain/reports/evidenceSuitability.rules');
 const { inspectEvidence, reviewAssessment } = require('./reportEvidence');
 const { attachmentUrl } = require('./reportAttachment.service');
 const { reportQuery } = require('../../domain/reports/reportQuery.rules');
+const { isCanonicalDamageCategory } = require('../../domain/reports/damageCategories');
 const {
   AppError,
   ValidationError,
@@ -48,6 +49,7 @@ function createReportService({
   config,
   getDatabase,
   getImageStorage,
+  getReportImageReadUrl = reference => getImageStorage().getReadUrl(reference),
   imageInput,
   reportRepository,
   barangayRepository,
@@ -128,7 +130,7 @@ function createReportService({
     if (!reference) return null;
 
     if (typeof reference === 'string' && reference.startsWith('supabase:')) {
-      return getImageStorage().getReadUrl(reference);
+      return getReportImageReadUrl(reference);
     }
 
     return reference;
@@ -171,9 +173,11 @@ function createReportService({
 
     const landmarkRef = report.landmark_image_path || result.landmark_image_path;
     if (landmarkRef) {
+      const source = report.submission_assessment?.demo_landmark_source;
       result.landmark = {
         description: report.landmark_description || result.landmark_description || null,
-        imagePath: `/api/reports/${report.id}/images/landmark`
+        imagePath: `/api/reports/${report.id}/images/landmark`,
+        ...(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/.test(source || '') ? { source } : {})
       };
     } else {
       result.landmark = null;
@@ -195,6 +199,11 @@ function createReportService({
     for (const field of ['created_at', 'updated_at']) if (result[field] && reportClock) result[field] = reportClock.utc(result[field], offset);
     const snapshot = report.submission_assessment;
     result.citizenCategory = snapshot?.citizen_category ?? null;
+    if (isCanonicalDamageCategory(snapshot?.demo_damage_category)) {
+      result.demoDamageCategory = snapshot.demo_damage_category;
+      if (snapshot.demo_model_assessment) result.demoAiAssessment = originalAiDto(snapshot.demo_model_assessment);
+      if (snapshot.demo_severity) result.demoSeverity = selectFields(snapshot.demo_severity, ['classification', 'priority']);
+    }
     result.originalAi = originalAiDto(snapshot?.original_ai);
     if (snapshot?.severity_suggestion) result.severitySuggestion = snapshot.severity_suggestion;
     const suggestion = snapshot?.severity_suggestion;

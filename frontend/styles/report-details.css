@@ -1161,7 +1161,15 @@
 .rd-view .rd-review-actions button[value="ongoing"] { background: var(--color-status-ongoing-bg); color: var(--color-status-ongoing); }
 .rd-view .rd-review-actions button[value="resolved"] { background: var(--color-status-resolved-bg); color: var(--color-status-resolved); }
 
-.rd-landmark-section { display: flex; flex-direction: column; gap: var(--space-3); }
-.rd-landmark-photo { width: 100%; border-radius: var(--radius-sm); overflow: hidden; }
-.rd-landmark-photo img { display: block; width: 100%; max-width: 100%; height: auto; object-fit: cover; border-radius: var(--radius-sm); }
+.rd-view .rd-details-grid > .rd-description-section { align-self: start; }
+.rd-damage-and-landmark {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+    align-items: start;
+    gap: var(--space-4);
+}
+.rd-landmark-section { min-width: 0; display: grid; gap: var(--space-2); }
+.rd-landmark-photo { width: fit-content; max-width: 100%; border-radius: var(--radius-sm); overflow: hidden; }
+.rd-landmark-photo img { display: block; max-width: min(100%, 280px); max-height: 160px; height: auto; }
 .rd-landmark-description { margin: 0; color: var(--text-secondary); font-size: var(--font-size-sm); line-height: 1.5; }
+.rd-landmark-credit { display: block; }

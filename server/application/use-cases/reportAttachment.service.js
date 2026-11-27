@@ -8,7 +8,7 @@ function landmarkUrl(reportId) {
   return `/api/reports/${reportId}/images/landmark`;
 }
 
-function createReportAttachmentService({ reportService, reportImageRepository, reportStatusHistoryRepository, localEvidence, getImageStorage }) {
+function createReportAttachmentService({ reportService, reportImageRepository, reportStatusHistoryRepository, localEvidence, getReportImageReadUrl }) {
   return {
     async read(reportId, imageId, user) {
       if (!/^[1-9]\d*$/.test(String(reportId)) || !Number.isSafeInteger(Number(reportId)) || !/^(?:[1-9]\d*|legacy-[12]|action-[1-9]\d*)$/.test(String(imageId))) {
@@ -22,7 +22,7 @@ function createReportAttachmentService({ reportService, reportImageRepository, r
         .map((image_path, index) => ({ id: `legacy-${index + 1}`, image_path }));
       const image = images.find(row => String(row.id) === String(imageId));
       if (!image) throw new NotFoundError('Attachment not found for this report.');
-      if (image.image_path.startsWith('supabase:')) return { url: await getImageStorage().getReadUrl(image.image_path) };
+      if (image.image_path.startsWith('supabase:')) return { url: await getReportImageReadUrl(image.image_path) };
       return { path: await localEvidence.resolve(image.image_path) };
     },
 
@@ -33,7 +33,7 @@ function createReportAttachmentService({ reportService, reportImageRepository, r
       const report = await reportService.findAuthorizedReport(Number(reportId), user);
       const ref = report.landmark_image_path;
       if (!ref) throw new NotFoundError('This report does not have landmark evidence.');
-      if (ref.startsWith('supabase:')) return { url: await getImageStorage().getReadUrl(ref) };
+      if (ref.startsWith('supabase:')) return { url: await getReportImageReadUrl(ref) };
       return { path: await localEvidence.resolve(ref) };
     }
   };

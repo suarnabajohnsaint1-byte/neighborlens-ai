@@ -108,6 +108,8 @@
                     for (const row of publication.history) list.append(text('li', `${labels[row.state]} \u00b7 Admin #${row.reviewerId} \u00b7 ${root.ReportPresentation.date(row.reviewedAt)}${row.reason ? ` \u00b7 ${row.reason}` : ''}`));
                     history.append(list); content.append(history);
                 }
+            } else if (report.demoDamageCategory) {
+                content.append(text('p', 'Demo reports stay private.'));
             } else if (role === 'admin' && publication.state === 'unshared') {
                 content.append(text('p', 'This report has no publication review record.'));
             } else if (role === 'citizen' && ['unshared', 'rejected'].includes(publication.state) && (publication.attempts || 0) < 3) {

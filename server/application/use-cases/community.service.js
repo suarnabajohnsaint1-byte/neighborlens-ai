@@ -417,7 +417,7 @@ function createCommunityService({ getDatabase, repository, citizenIdentities, ba
     const all = await reports.findAll({ role: 'citizen', userId: user.id, barangayId: scope });
     const shared = new Set(await repository.sharedReportIds(scope));
     const pending = new Map((await publications.owned(user)).requests.map(row => [row.reportId, row]));
-    const items = (all || []).filter(item => Number(item.barangay_id) === scope && !shared.has(Number(item.id)) && (!pending.has(Number(item.id)) || (pending.get(Number(item.id)).state === 'rejected' && pending.get(Number(item.id)).attempts < 3)))
+    const items = (all || []).filter(item => !rules.isDemoReport(item) && Number(item.barangay_id) === scope && !shared.has(Number(item.id)) && (!pending.has(Number(item.id)) || (pending.get(Number(item.id)).state === 'rejected' && pending.get(Number(item.id)).attempts < 3)))
       .map(item => ({ ...item, publication: pending.get(Number(item.id)) || { state: 'unshared' } }));
     return { reports: items };
   }

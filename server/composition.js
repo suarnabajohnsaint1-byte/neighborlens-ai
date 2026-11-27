@@ -1,6 +1,6 @@
 const config = require('./infrastructure/config/env');
 const { getDatabase } = require('./infrastructure/database');
-const { getImageStorage } = require('./infrastructure/storage/storageFactory');
+const { getImageStorage, getReportImageReadUrl } = require('./infrastructure/storage/storageFactory');
 const imageInput = require('./infrastructure/storage/imageInput.adapter');
 const aiProvider = require('./infrastructure/ai');
 const assessmentProof = require('./infrastructure/security/tokenProvider');
@@ -110,6 +110,7 @@ const reportService = createReportService({
   config,
   getDatabase,
   getImageStorage,
+  getReportImageReadUrl,
   imageInput,
   reportRepository,
   barangayRepository,
@@ -137,7 +138,9 @@ const accountService = createAccountService({
   auditService,
   sessionEvents: notificationEvents
 });
-const reportAttachmentService = createReportAttachmentService({ reportService, reportImageRepository, reportStatusHistoryRepository, localEvidence, getImageStorage });
+const reportAttachmentService = createReportAttachmentService({
+  reportService, reportImageRepository, reportStatusHistoryRepository, localEvidence, getReportImageReadUrl
+});
 const reportReviewService = require('./application/use-cases/reportReview.service').createReportReviewService({
   community: require('./infrastructure/repositories/community.repository'),
   incidents: require('./infrastructure/repositories/incident.repository'),

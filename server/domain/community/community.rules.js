@@ -1,5 +1,12 @@
 const { ValidationError, ForbiddenError } = require('../errors');
 const { statuses } = require('../../../shared/reportVocabulary');
+const { isCanonicalDamageCategory } = require('../reports/damageCategories');
+
+function isDemoReport(report) {
+  const stored = report?.submission_assessment;
+  const assessment = typeof stored === 'string' ? JSON.parse(stored) : stored;
+  return isCanonicalDamageCategory(assessment?.demo_damage_category);
+}
 
 function id(value) {
   if (!/^[1-9]\d{0,9}$/.test(String(value)) || Number(value) > 2147483647) throw new ValidationError('Invalid community record ID.');
@@ -138,4 +145,4 @@ function author(row) {
   return out;
 }
 
-module.exports = { id, parentId, member, viewer, text, key, query, addressBarangay, commentQuery, reaction, owner, author, generatePersona };
+module.exports = { id, parentId, member, viewer, text, key, query, addressBarangay, commentQuery, reaction, owner, author, generatePersona, isDemoReport };

@@ -91,7 +91,7 @@
                 const parsed = new URL(source);
                 const api = new URL(root.neighborLensApiUrl('/'));
                 try {
-                    if (parsed.origin === api.origin && (/^\/api\/reports\/[1-9]\d*\/images\/(?:[1-9]\d*|legacy-[12]|action-[1-9]\d*)$/.test(parsed.pathname)
+                    if (parsed.origin === api.origin && (/^\/api\/reports\/[1-9]\d*\/images\/(?:[1-9]\d*|legacy-[12]|action-[1-9]\d*|landmark)$/.test(parsed.pathname)
                         || /^\/api\/community\/posts\/[1-9]\d*\/media\/[1-9]\d*$/.test(parsed.pathname)
                         || /^\/api\/admin\/community-publications\/[1-9]\d*\/media\/[1-3]$/.test(parsed.pathname))) {
                         record.private = true;
