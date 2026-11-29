@@ -72,6 +72,21 @@ Testers scan the QR, enter their approved email address and one-time PIN on Clou
 
 For a stable hostname, protect the entire named tunnel route with a Cloudflare Access Allow policy for the approved tester email addresses. Enable **Protect with Access** on that route and preserve the public Host header when forwarding to the loopback origin. [Cloudflare self-hosted Access setup](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/)
 
+### OCR enrollment on the development database
+
+Stop any public tunnel before enabling this mode. On a loopback development server with loopback MySQL storage, set:
+
+```dotenv
+DB_NAME=neighborlens_ai
+REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED=true
+REGISTRATION_FRAUD_SCREENING_ENABLED=false
+IDENTITY_RESEARCH_MODEL=none
+REGISTRATION_BASIC_CITIZEN_ENABLED=true
+REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN=true
+```
+
+Restart `npm run server` and `npm run ai`. For remote devices, use the authenticated launcher above. Use synthetic IDs for demos. Outside-city OCR enrollment creates a restricted, unverified account in the selected local database without verifying residency. Set `REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED=false` and restart both processes to restore the regular enrollment flow.
+
 ### Restore FREUID
 
 Set `REGISTRATION_FRAUD_SCREENING_ENABLED=true` and `IDENTITY_RESEARCH_MODEL=freuid-a31`. Set `REGISTRATION_FRAUD_URL=http://127.0.0.1:8001/assess-capture`, `REGISTRATION_FRAUD_SECRET` to a private ASCII secret of at least 32 characters, `FREUID_ASSETS` to the directory containing the pinned assets, and `FREUID_RESEARCH_LAYOUT` to the provisioned research layout such as `BENIN/DL`. For TruFor research, select `IDENTITY_RESEARCH_MODEL=trufor` and provision `TRUFOR_SOURCE` and `TRUFOR_WEIGHTS_ARCHIVE`. Restart both npm commands.

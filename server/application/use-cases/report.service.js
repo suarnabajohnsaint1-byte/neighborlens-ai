@@ -202,7 +202,10 @@ function createReportService({
     if (isCanonicalDamageCategory(snapshot?.demo_damage_category)) {
       result.demoDamageCategory = snapshot.demo_damage_category;
       if (snapshot.demo_model_assessment) result.demoAiAssessment = originalAiDto(snapshot.demo_model_assessment);
-      if (snapshot.demo_severity) result.demoSeverity = selectFields(snapshot.demo_severity, ['classification', 'priority']);
+      if (snapshot.demo_severity) result.demoSeverity = selectFields(snapshot.demo_severity, ['classification', 'priority', 'basis']);
+      if (Number.isFinite(snapshot.example_gps_accuracy) && snapshot.example_gps_accuracy > 0) {
+        result.exampleGpsAccuracy = snapshot.example_gps_accuracy;
+      }
     }
     result.originalAi = originalAiDto(snapshot?.original_ai);
     if (snapshot?.severity_suggestion) result.severitySuggestion = snapshot.severity_suggestion;
@@ -349,6 +352,7 @@ function createReportService({
 
       const value = parsedReport.value;
       const citizen = user?.role === 'citizen';
+      const residencyRequired = config.REPORT_REQUIRE_VERIFIED_RESIDENCY !== false;
       const rawFixAt = body.gpsFixAt;
       const gpsFixAt = typeof rawFixAt === 'number' || (typeof rawFixAt === 'string' && /^\d{1,16}$/.test(rawFixAt))
         ? Number(rawFixAt) : null;
@@ -377,8 +381,11 @@ function createReportService({
           if (previous) return { id: previous, reportId: previous, ...(await this.getReport(previous, user)), replayed: true };
         }
         if (citizen) {
-          if (!user.residencyVerified || !user.barangayId) {
+          if (residencyRequired && (!user.residencyVerified || !user.barangayId)) {
             throw new ForbiddenError('Your registered residency must be verified before you can submit reports.', { code: 'REPORT_RESIDENCY_REQUIRED' });
+          }
+          if (!user.barangayId) {
+            throw new ForbiddenError('Your citizen account needs an assigned barangay before you can submit reports.', { code: 'REPORT_BARANGAY_REQUIRED' });
           }
           if (value.latitude === null || value.longitude === null || !value.gpsAccuracy || !isFreshGpsFix(gpsFixAt, receivedAt)) {
             throw new ValidationError('Get a fresh, accurate GPS reading before submitting the report.', { code: 'REPORT_LOCATION_RETRY' });
@@ -468,7 +475,7 @@ function createReportService({
           }
           if (citizen) {
             if (actor?.status !== 'active' || Number(actor.token_version) !== user.tokenVersion ||
-                !actor.residency_confirmed_at || Number(actor.barangay_id) !== Number(reportBarangay.id)) {
+                (residencyRequired && !actor.residency_confirmed_at) || Number(actor.barangay_id) !== Number(reportBarangay.id)) {
               throw new ForbiddenError('Your account or registered residency changed. Sign in again.', { code: 'REPORT_RESIDENCY_REQUIRED' });
             }
             if (await reportRepository.hasUsedGpsFix(user.id, gpsFixAt, tx)) {

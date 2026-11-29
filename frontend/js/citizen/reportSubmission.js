@@ -39,7 +39,6 @@ const createCitizenReportSubmission = ({
     async function submitReport(form) {
         const session = getSession();
         if (!session) return window.location.href = 'login.html';
-        if (session.residencyVerified === false) return showFormError('Your registered residency must be verified before you can submit reports.');
         const submissionGeneration = state.generation;
         let gps;
         try {

@@ -55,6 +55,12 @@
           throw error;
         }
         const body = await res.json().catch(() => {
+          if (enrolling && !controller.signal.aborted) {
+            const error = new Error("Cannot reach the registration server. Open the current NeighborLens link and scan again.");
+            error.code = "REGISTRATION_CONNECTION_UNAVAILABLE";
+            error.status = res.status;
+            throw error;
+          }
           throw new Error(
             signingIn
               ? "The authentication server returned an invalid response. Please retry after checking the API server."
@@ -93,6 +99,11 @@
           );
         return body;
       } catch (error) {
+        if (enrolling && (controller.signal.aborted || error instanceof TypeError)) {
+          const failure = new Error("Cannot reach the registration server. Open the current NeighborLens link and scan again.");
+          failure.code = "REGISTRATION_CONNECTION_UNAVAILABLE";
+          throw failure;
+        }
         if (error.name === "AbortError")
           throw new Error(
             signingIn || enrolling

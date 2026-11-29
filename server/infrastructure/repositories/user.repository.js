@@ -56,6 +56,16 @@ class UserRepository {
     );
   }
 
+  async findActiveBarangayOfficials(barangayId, client = getDatabase()) {
+    if (!barangayId) return [];
+    return client.query(
+      `SELECT id, role, barangay_id AS barangayId
+       FROM users
+       WHERE status = 'active' AND role = 'barangay' AND barangay_id = ?`,
+      [barangayId]
+    );
+  }
+
   async findAccountById(id, client = getDatabase()) {
     const rows = await client.query(
       `SELECT ${ACCOUNT_COLUMNS}

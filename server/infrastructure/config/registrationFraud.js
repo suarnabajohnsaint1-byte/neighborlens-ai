@@ -14,17 +14,24 @@ const isLoopbackHost = value => value?.toLowerCase() === 'localhost' || isLoopba
 const isLoopbackSocket = req => isLoopbackAddress(req.socket.remoteAddress) && isLoopbackAddress(req.socket.localAddress);
 
 const development = process.env.NODE_ENV === 'development' && !process.env.VERCEL;
-const isolated = development && isLoopbackHost(config.HOST) && isLoopbackHost(config.DB_HOST) &&
-  config.DB_DRIVER === 'mysql' && config.DB_TARGET === 'local' && /^[a-zA-Z0-9_]+_test$/.test(config.DB_NAME);
-const disabled = isolated && setting === 'false';
-const basicEnabled = isolated && process.env.REGISTRATION_BASIC_CITIZEN_ENABLED  &&
+const localDevelopment = development && isLoopbackHost(config.HOST) && isLoopbackHost(config.DB_HOST) &&
+  config.DB_DRIVER === 'mysql' && config.DB_TARGET === 'local';
+const basicRequested = process.env.REGISTRATION_BASIC_CITIZEN_ENABLED === 'true';
+const outsideRequested = process.env.REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN === 'true';
+const localOcrEnabled = (process.env.REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED ??
+  process.env.REGISTRATION_LOCAL_DATABASE_TEST_ENABLED) === 'true';
+const localOcrEnrollment = localDevelopment && config.DB_NAME === 'neighborlens_ai' &&
+  localOcrEnabled && setting === 'false' && basicRequested && outsideRequested;
+const developmentEnrollment = localDevelopment && (/^[a-zA-Z0-9_]+_test$/.test(config.DB_NAME) || localOcrEnrollment);
+const disabled = developmentEnrollment && setting === 'false';
+const basicEnabled = developmentEnrollment && basicRequested &&
   (disabled || (!process.env.REGISTRATION_VERIFIER_URL && !process.env.REGISTRATION_VERIFIER_SECRET));
-const allowOutsideScan = isolated && process.env.REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN === 'true';
+const allowOutsideScan = developmentEnrollment && outsideRequested;
 
 
 module.exports = {
   disabled,
-  unsafeOptOut: development && setting === 'false' && !isolated,
+  unsafeOptOut: development && setting === 'false' && !developmentEnrollment,
   explicitlyEnabled: setting === 'true' || (setting === 'false' && !disabled),
   basicEnabled,
   allowOutsideScan,

@@ -40,7 +40,7 @@ function parseSafeOffset(val) {
   return num;
 }
 
-function createNotificationService({ notificationRepository, notificationEvents }) {
+function createNotificationService({ notificationRepository, notificationEvents, userRepository = null }) {
   class NotificationService {
     async notifyPublicationReview({ userId, reportId, client }) {
       return notificationRepository.create({ userId, reportId, type: 'status_update', title: 'New post awaiting approval',
@@ -185,7 +185,7 @@ function createNotificationService({ notificationRepository, notificationEvents 
       const reportId = Number(report?.id);
       if (!Number.isSafeInteger(reportId) || reportId <= 0) return null;
 
-      const category = formatCategory(report?.ai_category || report?.aiCategory);
+      const category = formatCategory(report?.citizenCategory || report?.submission_assessment?.citizen_category || report?.ai_category || report?.aiCategory);
       const title = 'Report submitted';
       notificationEvents?.publishReportsChanged?.();
       const message = `Your ${category} report has been submitted and is pending review.`;
@@ -207,6 +207,30 @@ function createNotificationService({ notificationRepository, notificationEvents 
           notificationEvents.publish(notification);
         } catch (publishErr) {
           console.error(publishErr);
+        }
+      }
+
+      if (report?.barangay_id && userRepository?.findActiveBarangayOfficials) {
+        const officials = await userRepository.findActiveBarangayOfficials(report.barangay_id, client);
+        for (const official of officials) {
+          if (Number(official.id) === Number(recipientId)) continue;
+          const staffNotification = await notificationRepository.create(
+            {
+              userId: official.id,
+              reportId,
+              title: 'New report submitted',
+              message: `A new ${category} report (#${reportId}) was submitted in your Barangay and is pending review.`,
+              type
+            },
+            client
+          );
+          if (notificationEvents?.publish) {
+            try {
+              notificationEvents.publish(staffNotification);
+            } catch (publishErr) {
+              console.error(publishErr);
+            }
+          }
         }
       }
 

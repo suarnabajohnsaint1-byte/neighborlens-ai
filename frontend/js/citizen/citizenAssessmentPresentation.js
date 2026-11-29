@@ -45,7 +45,7 @@
 
     function describePhoto(photo, hideCandidate = false) {
         const state = assessment.STATE_LABELS[photo.state] || photo.state;
-        if (hideCandidate || ['AUTH_ERROR', 'AI_SERVICE_ERROR', 'VALIDATION_ERROR'].includes(photo.state)) {
+        if (hideCandidate || ['AUTH_ERROR', 'ACCESS_DENIED', 'AI_SERVICE_ERROR', 'VALIDATION_ERROR'].includes(photo.state)) {
             return state;
         }
         if (!photo.canonicalClass) {
@@ -77,6 +77,7 @@
         UNSUPPORTED: 'warning',
         NO_DETECTION: 'info',
         AUTH_ERROR: 'danger',
+        ACCESS_DENIED: 'danger',
         AI_SERVICE_ERROR: 'danger',
         VALIDATION_ERROR: 'danger',
         INVALID_EVIDENCE: 'danger',
@@ -85,7 +86,7 @@
     };
 
     const ASSESSMENT_FOOTERS = {
-        AUTH_ERROR: ' Your NeighborLens API session is missing or expired. Log out and sign in again to run the AI assessment and submit reports.',
+        AUTH_ERROR: 'Sign in again to continue.',
         AI_SERVICE_ERROR: 'You can retry later or submit for manual barangay review.',
         VALIDATION_ERROR: 'Replace the invalid photo before submitting. No damage assessment was confirmed.'
     };
@@ -172,7 +173,6 @@
                 </details>
                 ${ASSESSMENT_FOOTERS[result.state] ? `<div class="citizen-assessment-footer citizen-assessment-tone">
                     ${ASSESSMENT_FOOTERS[result.state]}
-                    ${result.state === 'AUTH_ERROR' ? `<div style="margin-top:8px;"><button type="button" class="btn-logout" onclick="logout()">Log out and sign in again</button></div>` : ''}
                 </div>` : ''}
             </div>`;
     }

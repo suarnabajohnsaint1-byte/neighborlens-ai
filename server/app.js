@@ -208,7 +208,7 @@ async function start(options = {}) {
     console.warn('Remove unsupported .env settings ALLOW_OUTSIDE_BACOLOD_TEST and CITIZEN_ID_UPLOAD_TEST. Use REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN for isolated registration.');
   }
   if (registrationFraud.unsafeOptOut) {
-    console.warn('OCR-only enrollment requires a loopback server and a dedicated loopback MySQL database ending in _test. Signed screening remains required.');
+    console.warn('OCR-only enrollment requires a loopback development server and an approved local MySQL test configuration. Signed screening remains required.');
   }
   await assertDatabaseReachable();
   return startHttpServer(options);

@@ -56,7 +56,8 @@ function install({
   storage = null,
   driver = 'supabase',
   imageFailure = null,
-  dbTxFailure = null
+  dbTxFailure = null,
+  residencyConfirmedAt = 'fixture'
 } = {}) {
   const state = {
     reports: [],
@@ -133,7 +134,7 @@ function install({
   }));
 
   swap(barangayRepository, 'findById', async () => ({ id: 1, name: 'Barangay Central' }));
-  swap(reportRepository, 'lockSubmissionActor', async () => ({ status: 'active', token_version: 0, barangay_id: 1, residency_confirmed_at: 'fixture' }));
+  swap(reportRepository, 'lockSubmissionActor', async () => ({ status: 'active', token_version: 0, barangay_id: 1, residency_confirmed_at: residencyConfirmedAt }));
   swap(reportRepository, 'hasUsedGpsFix', async () => false);
 
   swap(damageDetectionService, 'detectForReport', async () => {
@@ -243,6 +244,23 @@ test('1. Successful local report creation preserves local files and stores local
       description: 'Beside the school entrance.',
       imagePath: `/api/reports/${result.id}/images/landmark`
     });
+  } finally {
+    state.restore();
+  }
+});
+
+test('the development residency override still requires matching barangay and fresh GPS', async t => {
+  const state = install({ driver: 'local', residencyConfirmedAt: null });
+  try {
+    t.mock.property(env, 'REPORT_REQUIRE_VERIFIED_RESIDENCY', false);
+    const user = { ...citizen(7), residencyVerified: false };
+    await assert.rejects(reportService.createReport(submission({ gpsFixAt: Date.now() - 60000 }), uploadedFiles(), user, landmarkFiles()),
+      { code: 'REPORT_LOCATION_RETRY' });
+    await assert.rejects(reportService.createReport(submission(), uploadedFiles(), { ...user, barangayId: 2 }, landmarkFiles()),
+      { code: 'REPORT_BARANGAY_MISMATCH' });
+    const report = await reportService.createReport(submission(), uploadedFiles(), user, landmarkFiles());
+    assert.equal(report.id, 1);
+    assert.equal(state.reports.length, 1);
   } finally {
     state.restore();
   }

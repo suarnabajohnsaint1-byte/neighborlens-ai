@@ -179,7 +179,7 @@ window.showAdminSection = function (sectionId, liEl, restore = false) {
 // ── STATS ──
 
 function getReportClassification(report) {
-    const value = String(report?.aiClassification || report?.suggestedClassification || '')
+    const value = String(report?.aiClassification || report?.suggestedClassification || report?.demoSeverity?.classification || '')
         .trim()
         .toUpperCase();
 

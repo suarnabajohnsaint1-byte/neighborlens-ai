@@ -7,7 +7,8 @@
         const sections = { gis: document.getElementById('barangayGis'), activity: document.getElementById('barangayActivity'), community: document.getElementById('communitySection'), analytics: document.getElementById('barangayAnalyticsSection') };
         const reportSections = document.querySelectorAll('[data-report-summary="barangay"], .barangay-reports');
         const map = root.ReportGis.create({ container: document.getElementById('barangayGisMap'), openReport: (id, button) => root.BarangayPortal.openReport(id, button),
-            filterForm: document.querySelector('[data-operation-filters="gis"]'), legend: document.getElementById('barangayGisLegend'), state: document.querySelector('[data-operation-state="gis"]') });
+            filterForm: document.querySelector('[data-operation-filters="gis"]'), legend: document.getElementById('barangayGisLegend'), state: document.querySelector('[data-operation-state="gis"]'),
+            defaultBarangay: () => root.getSession()?.barangay || '' });
         const states = { activity: { page: 1 } };
         const listeners = [];
         let active = null;

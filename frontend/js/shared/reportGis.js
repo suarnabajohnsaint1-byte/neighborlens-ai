@@ -1,6 +1,6 @@
 (function (root) {
     'use strict';
-    function create({ container, openReport, filterForm, legend, state, load = (query, signal) => root.apiRequest(`/api/reports/gis?${new URLSearchParams(query)}`, { signal }) }) {
+    function create({ container, openReport, filterForm, legend, state, defaultBarangay, load = (query, signal) => root.apiRequest(`/api/reports/gis?${new URLSearchParams(query)}`, { signal }) }) {
         const presentation = root.ReportGisPresentation;
         const boundaries = root.BacolodMap;
         let map = null, controller = null, timer = null, active = false, fitting = false, initialized = false;
@@ -56,7 +56,11 @@
                 }
                 locator.select.disabled = false;
                 locator.status.textContent = '';
-                if (initialized) render(reports);
+                const preselect = defaultBarangay ? boundaries.key(typeof defaultBarangay === 'function' ? defaultBarangay() : defaultBarangay) : '';
+                if (preselect && barangays.has(preselect)) {
+                    locator.select.value = preselect;
+                    showBarangay(preselect);
+                } else if (initialized) render(reports);
             }).catch(() => {
                 if (map === currentMap) locator.status.textContent = 'Barangay outlines unavailable.';
             });

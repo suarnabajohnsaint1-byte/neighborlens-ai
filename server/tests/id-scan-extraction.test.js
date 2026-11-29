@@ -106,6 +106,8 @@ test("split and misread name labels never populate Middle Nome as a citizen name
   );
   assert.equal(fields.fullName, "Alex Morgan Sample");
   assert.equal(extract("DRIVERS LICENSE\nFULL NAME: Middle Nome").fullName, "");
+  assert.equal(extract("DRIVERS LICENSE\nLast Name First Name\nMiddle Hema\nSAMPLE, ALEX MORGAN").fullName, "Alex Morgan Sample");
+  assert.equal(extract("DRIVERS LICENSE\nFULL NAME: Middle Hema").fullName, "");
 });
 
 test("OCR coordinates bind shared birth and expiry rows to their own columns", () => {

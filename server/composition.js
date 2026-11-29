@@ -89,7 +89,7 @@ const authService = createAuthService({
 });
 const citizenIdentityService = createCitizenIdentityService({ isVerifiedEnrollment });
 
-const notificationService = createNotificationService({ notificationRepository, notificationEvents });
+const notificationService = createNotificationService({ notificationRepository, notificationEvents, userRepository });
 const damageDetectionService = createDamageDetectionService({ aiProvider, imageInput, assessmentProof, severityPolicy: config.REPORT_SEVERITY_POLICY });
 const assessDamageUpload = createDamageUploadAssessment({ aiProvider, damageDetectionService });
 const communityPublicationService = require('./application/use-cases/communityPublication.service').createCommunityPublicationService({

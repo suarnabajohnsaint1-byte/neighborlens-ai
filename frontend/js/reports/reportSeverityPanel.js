@@ -28,18 +28,20 @@
         const suggestedDamage = suggestion && suggestion.category !== detected ? displayName(suggestion.category) : null;
         const suggestionLabel = suggestion ? [classification(suggestion.classification), suggestedDamage].filter(Boolean).join(' · ') : classification(demo?.classification);
         const confirmed = report.barangayReview === 'confirmed';
+        const currentClass = report.ai_classification || demo?.classification || (['MINOR', 'MAJOR'].includes(suggestion?.classification) ? suggestion.classification : null);
+        const currentPriority = report.ai_priority || demo?.priority || (currentClass === 'MAJOR' ? 'High' : currentClass === 'MINOR' ? 'Low' : null);
         section.innerHTML = `<h2>Damage severity</h2><dl class="rd-severity-summary">
             <div><dt>Detected damage</dt><dd>${escape(displayName(detected) || 'Not confirmed')}</dd></div>
             <div><dt>${demo && !suggestion ? 'Demo severity suggestion' : 'AI severity suggestion'}</dt><dd>${escape(suggestionLabel)}</dd></div>
-            <div><dt>Current classification</dt><dd data-current-classification>${classification(report.ai_classification || demo?.classification)}</dd></div>
-            <div><dt>Current priority</dt><dd data-current-priority>${escape(report.ai_priority || demo?.priority || 'Not assessed')}</dd></div>
+            <div><dt>Current classification</dt><dd data-current-classification>${classification(currentClass)}</dd></div>
+            <div><dt>Current priority</dt><dd data-current-priority>${escape(currentPriority || 'Not assessed')}</dd></div>
             <div><dt>Barangay review</dt><dd data-barangay-review>${confirmed ? 'Confirmed' : report.barangayReview === 'review_required' ? 'Further review needed' : 'Pending'}</dd></div>
             </dl>`;
         container.append(section);
         if (demo) {
             const note = document.createElement('p');
             note.className = 'rd-note';
-            note.textContent = 'Demo severity values are based on the fictional report description.';
+            note.textContent = demo.basis ? `Photo-based demo: ${demo.basis}` : 'Demo severity is based on the visible damage in the sample photos.';
             section.append(note);
         }
         const details = document.createElement('div');

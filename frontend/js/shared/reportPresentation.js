@@ -84,6 +84,8 @@
         if (reviewRequired) note = 'Check that both photos show the issue from different views.';
         if (demoDamage) {
             note = accepted ? `AI detected ${name} in both sample photos.` : 'AI assessment of the sample photos.';
+            const demoClassification = vocabulary.classification(report.demoSeverity?.classification);
+            if (demoClassification !== 'UNCLASSIFIED') fields.push(['Demo severity', demoClassification === 'MAJOR' ? 'Major' : 'Minor']);
             if (!canonical) {
                 ai.photos?.forEach((photo, index) => {
                     const prediction = photo.candidate?.display_name;

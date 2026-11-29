@@ -18,18 +18,28 @@ function categoryExpression(mysql) {
 function classificationExpression(mysql) {
   const json = key => mysql ? `JSON_UNQUOTE(JSON_EXTRACT(r.submission_assessment, '$.${key}'))` : `json_extract(r.submission_assessment, '$.${key}')`;
   const suggestion = `CASE WHEN ${json('severity_suggestion.source')} = 'approved_measurement_rule' AND ${json('original_ai.status')} = 'DETECTED' AND COALESCE(${json('evidence_status')}, '') <> 'REVIEW' AND ${json('severity_suggestion.classification')} IN ('MINOR', 'MAJOR') THEN ${json('severity_suggestion.classification')} END`;
-  return `COALESCE(CASE WHEN UPPER(TRIM(r.ai_classification)) IN ('MINOR', 'MAJOR') THEN UPPER(TRIM(r.ai_classification)) END, ${suggestion})`;
+  const demo = `CASE WHEN NULLIF(NULLIF(${json('demo_damage_category')}, ''), 'null') IS NOT NULL AND UPPER(TRIM(${json('demo_severity.classification')})) IN ('MINOR', 'MAJOR') THEN UPPER(TRIM(${json('demo_severity.classification')})) END`;
+  return `COALESCE(CASE WHEN UPPER(TRIM(r.ai_classification)) IN ('MINOR', 'MAJOR') THEN UPPER(TRIM(r.ai_classification)) END, ${suggestion}, ${demo})`;
+}
+
+function priorityExpression(mysql, classification) {
+  const json = key => mysql ? `JSON_UNQUOTE(JSON_EXTRACT(r.submission_assessment, '$.${key}'))` : `json_extract(r.submission_assessment, '$.${key}')`;
+  const demo = `CASE WHEN NULLIF(NULLIF(${json('demo_damage_category')}, ''), 'null') IS NOT NULL AND ${json('demo_severity.priority')} IN ('Critical', 'High', 'Medium', 'Low') THEN ${json('demo_severity.priority')} END`;
+  const aligned = `CASE WHEN ${classification} = 'MAJOR' THEN 'High' WHEN ${classification} = 'MINOR' THEN 'Low' END`;
+  return `COALESCE(CASE WHEN r.ai_priority IN ('Critical', 'High', 'Medium', 'Low') THEN r.ai_priority END, ${demo}, ${aligned})`;
 }
 
 function matching(query, offset, mysql, dateColumn = 'r.created_at') {
   const where = [], values = [];
+  const classification = classificationExpression(mysql);
+  const priority = priorityExpression(mysql, classification);
   if (query.status !== 'all') { where.push('r.status = ?'); values.push(query.status); }
   if (query.classification !== 'all') {
-    where.push(`COALESCE(${classificationExpression(mysql)}, 'UNCLASSIFIED') = ?`);
+    where.push(`COALESCE(${classification}, 'UNCLASSIFIED') = ?`);
     values.push(query.classification);
   }
   if (query.priority !== 'all') {
-    where.push(query.priority === 'Unprioritized' ? 'r.ai_priority IS NULL' : 'r.ai_priority = ?');
+    where.push(query.priority === 'Unprioritized' ? `${priority} IS NULL` : `${priority} = ?`);
     if (query.priority !== 'Unprioritized') values.push(query.priority);
   }
   if (query.category !== 'all') {
@@ -61,7 +71,7 @@ async function findReportPage(database, query, barangayId) {
     const [count] = await client.query(`SELECT COUNT(*) AS total ${from}${filter.sql}`, [...scope, ...filter.values]);
     const total = Number(count.total), pages = Math.max(1, Math.ceil(total / query.pageSize)), page = Math.min(query.page, pages);
     const direction = query.sort === 'oldest' ? 'ASC' : 'DESC';
-    const priority = query.sort === 'priority' ? "CASE r.ai_priority WHEN 'Critical' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END ASC, " : '';
+    const priority = query.sort === 'priority' ? `CASE ${priorityExpression(database.driver === 'mysql', classification)} WHEN 'Critical' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END ASC, ` : '';
     const rows = await client.query(`SELECT r.*, u.username AS submitted_by_username ${from}${filter.sql} ORDER BY ${priority}r.created_at ${direction}, r.id ${direction} LIMIT ? OFFSET ?`,
       [...scope, ...filter.values, query.pageSize, (page - 1) * query.pageSize]);
     const [summary] = await client.query(`SELECT COUNT(*) AS total, COALESCE(SUM(r.status = 'pending'),0) AS pending,

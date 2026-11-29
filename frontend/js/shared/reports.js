@@ -440,7 +440,7 @@ async function syncReportsFromBackend() {
                         changed = true;
                     }
                 }
-                ['citizenCategory', 'originalAi', 'severitySuggestion', 'suggestedClassification'].forEach(field => {
+                ['citizenCategory', 'originalAi', 'severitySuggestion', 'suggestedClassification', 'demoSeverity'].forEach(field => {
                     if (field in sr && JSON.stringify(existing[field]) !== JSON.stringify(sr[field])) {
                         existing[field] = sr[field];
                         changed = true;
@@ -467,6 +467,7 @@ async function syncReportsFromBackend() {
                     originalAi: sr.originalAi ?? null,
                     severitySuggestion: sr.severitySuggestion ?? null,
                     suggestedClassification: sr.suggestedClassification ?? null,
+                    demoSeverity: sr.demoSeverity ?? null,
                     aiClassification: mappedClassification,
                     aiPriority: sr.ai_priority,
                     aiConfidence: window.ReportVocabulary.confidence(sr.ai_confidence),
@@ -722,7 +723,7 @@ function reportAssessmentText(value) {
 
 function reportCategoryOriginMarkup(report) {
     if (!report.originalAi) return '';
-    const corrected = report.citizenCategory && report.originalAi.suggested_category && report.citizenCategory !== report.originalAi.suggested_category;
+    const corrected = report.citizenCategory && report.originalAi && report.originalAi.suggested_category && report.citizenCategory !== report.originalAi.suggested_category;
     const label = corrected ? 'Citizen correction' : report.citizenCategory ? 'Citizen category' : 'Category not selected';
     return `<small class="report-category-origin">${label}</small>`;
 }

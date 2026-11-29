@@ -1169,6 +1169,7 @@
             REGISTRATION_ID_INVALID: "This ID could not be validated. Please use a current, supported government ID.",
             REGISTRATION_ID_ALREADY_USED: "This ID or photo is already linked to an account. Sign in or recover that account.",
             REGISTRATION_CAPTURE_OCR_UNAVAILABLE: "Server-side ID reading is temporarily unavailable. Please try again.",
+            REGISTRATION_CONNECTION_UNAVAILABLE: error.message,
             REGISTRATION_STORAGE_UNAVAILABLE: "Your review application could not be saved. Please try again later."
           };
 

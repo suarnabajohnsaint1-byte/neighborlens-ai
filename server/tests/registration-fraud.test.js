@@ -22,6 +22,10 @@ test('only an explicit, isolated development setting bypasses the required fraud
     ['development', 'false', 'CHALLENGE_ISSUED'],
     ['development', 'false', 'REGISTRATION_FRAUD_UNAVAILABLE', { HOST: '0.0.0.0' }],
     ['development', 'false', 'REGISTRATION_FRAUD_UNAVAILABLE', { DB_NAME: 'neighborlens_ai' }],
+    ['development', 'false', 'CHALLENGE_ISSUED', { DB_NAME: 'neighborlens_ai', REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED: 'true',
+      REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN: 'true' }],
+    ['production', 'false', 'REGISTRATION_FRAUD_UNAVAILABLE', { DB_NAME: 'neighborlens_ai', REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED: 'true',
+      REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN: 'true' }],
     ['development', 'false', 'REGISTRATION_FRAUD_UNAVAILABLE', { DB_HOST: '192.0.2.1' }],
     ['development', '', 'REGISTRATION_FRAUD_UNAVAILABLE'],
     ['development', 'true', 'REGISTRATION_FRAUD_UNAVAILABLE'],
@@ -34,11 +38,11 @@ test('only an explicit, isolated development setting bypasses the required fraud
       env: {
         ...process.env, NODE_ENV: environment, JWT_SECRET: secret, VERCEL: '',
         HOST: '127.0.0.1', DB_HOST: '127.0.0.1', DB_NAME: 'neighborlens_ocr_test',
-        DB_DRIVER: 'mysql', DB_TARGET: 'local', ...isolation,
+        DB_DRIVER: 'mysql', DB_TARGET: 'local', REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED: 'false',
         REGISTRATION_FRAUD_SCREENING_ENABLED: setting, REGISTRATION_BASIC_CITIZEN_ENABLED: 'true',
         REGISTRATION_FRAUD_URL: 'http://127.0.0.1:1/assess-capture', REGISTRATION_FRAUD_SECRET: '',
         REGISTRATION_VERIFIER_URL: '', REGISTRATION_VERIFIER_SECRET: '', REGISTRATION_FINGERPRINT_KEY: secret,
-        REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN: 'false'
+        REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN: 'false', ...isolation
       }
     }), expected);
   }

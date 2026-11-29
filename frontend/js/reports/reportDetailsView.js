@@ -26,6 +26,9 @@
         const landmarkSource = /^https:\/\/commons\.wikimedia\.org\/wiki\/File:[^\s]+$/.test(landmark?.source || '') ? landmark.source : null;
         const gps = options.publication ? null : view.coordinates(report);
         const accuracy = view.number(report.gps_accuracy);
+        const recordedAccuracy = accuracy !== null && accuracy >= 0;
+        const exampleAccuracy = !recordedAccuracy && gps && report.demoDamageCategory ? view.number(report.exampleGpsAccuracy) : null;
+        const showExampleAccuracy = exampleAccuracy !== null && exampleAccuracy > 0;
         const status = view.statuses[report.status] || 'Status not recorded';
         const events = view.timeline(report, history);
         const allowed = options.publication ? [] : root.ReportVocabulary.reviewStatuses(options.role || (options.canReview ? 'admin' : null), report.status);
@@ -96,7 +99,7 @@
             <section class="rd-section rd-location" aria-labelledby="${pid('locationHeading')}">
                 <div><h2 id="${pid('locationHeading')}"><i class="bx bx-map" aria-hidden="true"></i>Location</h2>
                     <h3 class="rd-location-address">${escape(report.location || 'Address not recorded')}</h3><p>${escape(report.barangay || 'Barangay not recorded')}</p>
-                    <dl class="rd-gps"><div>${row('Latitude', gps ? gps.lat.toFixed(5) : null)}</div><div>${row('Longitude', gps ? gps.lng.toFixed(5) : null)}</div><div>${row('Barangay', report.barangay)}</div><div>${row('GPS accuracy', accuracy !== null && accuracy >= 0 ? `${accuracy} m` : null)}</div></dl>
+                    <dl class="rd-gps"><div>${row('Latitude', gps ? gps.lat.toFixed(5) : null)}</div><div>${row('Longitude', gps ? gps.lng.toFixed(5) : null)}</div><div>${row('Barangay', report.barangay)}</div><div>${row(showExampleAccuracy ? 'GPS accuracy (example)' : 'GPS accuracy', recordedAccuracy ? `${accuracy} m` : showExampleAccuracy ? `${exampleAccuracy} m` : null)}</div></dl>
                 </div>
                 <div class="rd-map-wrap" id="${pid('mapWrap')}"><div class="rd-map" id="${pid('reportMap')}" role="region" aria-label="Recorded report location map"></div>
                     <button class="rd-icon-button rd-map-toggle" id="${pid('expandMap')}" type="button" aria-label="Enlarge map" title="Enlarge map" ${gps ? '' : 'hidden'}><i class="bx bx-expand" aria-hidden="true"></i></button>
@@ -166,7 +169,7 @@
                     fullscreen = root.BacolodMap.reportLocationDialog({
                         canvas, trigger: mapToggle, getState: () => map ? mapState : null,
                         savedBarangay: report.barangay, savedBarangayId: report.barangay_id,
-                        highlightBarangay: !staff, locationZoom: staff ? 17 : 16,
+                        highlightBarangay: true, locationZoom: staff ? 17 : 16,
                         closeLabel: staff ? 'Restore map size' : 'Close location map',
                         onOpen(view) {
                             mapWrap.classList.add('is-expanded');

@@ -36,6 +36,13 @@ const requestedUploads = path.resolve(projectRoot, process.env.UPLOAD_DIR || 'st
 const relativeUploads = path.relative(projectRoot, requestedUploads);
 const outsideProject = relativeUploads.startsWith(`..${path.sep}`) || path.isAbsolute(relativeUploads);
 
+const loopbackHost = value => ['localhost', '127.0.0.1', '::1'].includes(value?.trim().toLowerCase());
+const skipReportResidencyCheck = process.env.REPORT_REQUIRE_VERIFIED_RESIDENCY === 'false' &&
+  process.env.NODE_ENV === 'development' && !process.env.VERCEL &&
+  loopbackHost(process.env.HOST) && loopbackHost(process.env.DB_HOST || '127.0.0.1') &&
+  (process.env.DB_DRIVER || 'mysql').toLowerCase() === 'mysql' &&
+  (process.env.DB_TARGET || 'local').toLowerCase() === 'local' && process.env.DB_NAME === 'neighborlens_ai';
+
 module.exports = {
   REPORT_SEVERITY_POLICY: process.env.REPORT_SEVERITY_POLICY_JSON ? JSON.parse(process.env.REPORT_SEVERITY_POLICY_JSON) : {},
   NODE_ENV: process.env.NODE_ENV || 'development',
@@ -87,6 +94,7 @@ module.exports = {
     maxLng: Number(process.env.BACOLOD_BBOX_MAX_LNG || 123.20)
   },
   MAX_GPS_ACCURACY_METERS: Number(process.env.MAX_GPS_ACCURACY_METERS || 100),
+  REPORT_REQUIRE_VERIFIED_RESIDENCY: !skipReportResidencyCheck,
 
   STORAGE_DRIVER: process.env.STORAGE_DRIVER || 'local',
 

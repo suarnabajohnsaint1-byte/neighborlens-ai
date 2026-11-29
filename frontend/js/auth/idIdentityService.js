@@ -302,7 +302,7 @@
 
   function extractFullName(lines, philSys = false) {
     lines = lines.map(line => line
-      .replace(/\b((?:LAST|FIRST|MIDDLE|FULL)\s*)N[O0]ME\b/gi, '$1NAME')
+      .replace(/\b((?:LAST|FIRST|MIDDLE|FULL)\s*)(?:N[O0]ME|NARNE|HEMA)\b/gi, '$1NAME')
       .replace(/^Gitnang\s+Apelyido(?:\s*[\/|\\]\s*(?:Middle Name\b|[^:]*))?/i, 'MIDDLE NAME')
       .replace(/^Mga\s+Pangalan(?:\s*[\/|\\]\s*(?:Given Names?\b|[^:]*))?/i, 'GIVEN NAMES')
       .replace(/^Apelyido(?=\s*(?:[\/|\\:]|$))(?:\s*[\/|\\]\s*(?:(?:Last Name|Surname)\b|[^:]*))?/i, 'SURNAME')

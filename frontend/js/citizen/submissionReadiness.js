@@ -19,8 +19,8 @@
         }
         if (!assessment.submittable) {
             if (assessment.state === 'VALIDATION_ERROR') return 'Replace the invalid photo before submitting.';
-            if (['INVALID_EVIDENCE', 'DUPLICATE_EVIDENCE'].includes(assessment.state)) return assessment.summary;
-            return 'Your NeighborLens API session is missing or expired. Log out and sign in again before submitting.';
+            if (['ACCESS_DENIED', 'INVALID_EVIDENCE', 'DUPLICATE_EVIDENCE'].includes(assessment.state)) return assessment.summary;
+            return 'Your session has ended. Sign in again before submitting.';
         }
         if (!category) return 'Please select an issue category.';
         if (!description?.trim()) return 'Please describe the issue.';

@@ -407,6 +407,23 @@ test("basic MySQL enrollment with live scanner and OCR", async ({ page }, info) 
   await page.reload();
   await expect(page).toHaveURL(/citizen.html$/);
   expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("up_session")))).toEqual(session);
+  if (!restrictedPreview) {
+    const assessment = await page.evaluate(async () => {
+      const files = ['first.jpg', 'second.jpg'].map(name => new File(['placeholder'], name, { type: 'image/jpeg' }));
+      const results = await window.YoloDamageDetector.detectPhotos(files);
+      const pair = window.DamagePairAssessment.assessPair(results);
+      const html = window.CitizenAssessmentPresentation.renderAssessment(pair, {
+        escapeHtml: window.ReportPresentation.escape,
+        priorityBadge: () => ''
+      });
+      return { state: pair.state, submittable: pair.submittable, html };
+    });
+    expect(assessment.state).toBe('ACCESS_DENIED');
+    expect(assessment.submittable).toBe(false);
+    expect(assessment.html).toContain('You are signed in. Verify your identity');
+    expect(assessment.html).not.toMatch(/Sign-in Required|Log out and sign in again/);
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem("up_session")))).toEqual(session);
+  }
   const login = await portalRequest("/api/auth/citizen/login", {
     body: { username, password: "FictionalPass123!" },
   });

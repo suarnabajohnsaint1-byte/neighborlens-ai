@@ -38,118 +38,41 @@ function occupied({ host, port }) {
 
 function serviceConfiguration({ damageOnly, identityOnly }) {
   const services = [];
-
-  // YOLO Damage Detection
   if (!identityOnly) {
     const profile = hash(damageArgs);
-
     services.push({
-      name: 'Damage',
-      host: damageHost,
-      port: damagePort,
-      args: damageArgs,
-      env: {
-        NEIGHBORLENS_DAMAGE_PROFILE: profile
-      },
-      compatible: health =>
-        health?.service === 'neighborlens-yolo-api' &&
-        health.protocol === 1 &&
-        health.ok === true &&
-        health.profile === profile
+      name: 'Damage', host: damageHost, port: damagePort, args: damageArgs,
+      env: { NEIGHBORLENS_DAMAGE_PROFILE: profile },
+      compatible: health => health?.service === 'neighborlens-yolo-api' && health.protocol === 1 &&
+        health.ok === true && health.profile === profile
     });
   }
-
-  // Identity and OCR Service
   if (!damageOnly) {
-    const registration = require(
-      '../server/infrastructure/config/registrationFraud'
-    );
-
+    const registration = require('../server/infrastructure/config/registrationFraud');
     if (registration.unsafeOptOut) {
-      console.warn(
-        '[AI:Identity/OCR] Starting AI services with normal enrollment enforcement.'
-      );
+      throw new Error('[AI:Identity/OCR] OCR-only enrollment requires HOST and DB_HOST on loopback, DB_TARGET=local, and a MySQL DB_NAME ending in _test.');
     }
-
     const fraud = !registration.disabled;
-
-    const model = fraud
-      ? process.env.IDENTITY_RESEARCH_MODEL || 'none'
-      : 'none';
-
+    const model = fraud ? process.env.IDENTITY_RESEARCH_MODEL || 'none' : 'none';
     const port = registration.identityPort;
     const secret = process.env.REGISTRATION_FRAUD_SECRET || '';
-
     if (!/^[\x20-\x7e]{32,}$/.test(secret)) {
-      throw new Error(
-        '[AI:Identity/OCR] Set REGISTRATION_FRAUD_SECRET to a private ASCII secret of at least 32 characters.'
-      );
+      throw new Error('[AI:Identity/OCR] Set REGISTRATION_FRAUD_SECRET to a private ASCII secret of at least 32 characters.');
     }
-
-    const profile = hash([
-      process.env.REGISTRATION_CAPTURE_TESSERACT,
-      model,
-      fraud,
-      model === 'none'
-        ? null
-        : process.env.IDENTITY_RESEARCH_DEVICE,
-
-      model === 'freuid-a31'
-        ? [
-            process.env.FREUID_ASSETS,
-            process.env.FREUID_RESEARCH_LAYOUT
-          ]
-        : null,
-
-      model === 'trufor'
-        ? [
-            process.env.TRUFOR_SOURCE,
-            process.env.TRUFOR_WEIGHTS_ARCHIVE
-          ]
-        : null
-    ]);
-
+    const profile = hash([process.env.REGISTRATION_CAPTURE_TESSERACT, model, fraud,
+      model === 'none' ? null : process.env.IDENTITY_RESEARCH_DEVICE,
+      model === 'freuid-a31' ? [process.env.FREUID_ASSETS, process.env.FREUID_RESEARCH_LAYOUT] : null,
+      model === 'trufor' ? [process.env.TRUFOR_SOURCE, process.env.TRUFOR_WEIGHTS_ARCHIVE] : null]);
     services.push({
-      name: 'Identity/OCR',
-      host: identityHost,
-      port,
-
-      args: [
-        '-m',
-        'uvicorn',
-        'ai.identity.forensics_api:app',
-        '--host',
-        identityHost,
-        '--port',
-        String(port),
-        '--no-access-log',
-        '--no-proxy-headers'
-      ],
-
-      env: {
-        NEIGHBORLENS_IDENTITY_PROFILE: profile,
-        REGISTRATION_FRAUD_SCREENING_ENABLED: String(fraud),
-        IDENTITY_RESEARCH_MODEL: model
-      },
-
-      headers: {
-        Authorization: `Bearer ${secret}`
-      },
-
-      compatible: health =>
-        health?.service === 'neighborlens-identity-api' &&
-        health.protocol === 1 &&
-        health.ocr === true &&
-        health.fraud === fraud &&
-        health.model === model &&
-        health.profile === profile,
-
-      identity: true,
-      fraud,
-      model
+      name: 'Identity/OCR', host: identityHost, port,
+      args: ['-m', 'uvicorn', 'ai.identity.forensics_api:app', '--host', identityHost,
+        '--port', String(port), '--no-access-log', '--no-proxy-headers'],
+      env: { NEIGHBORLENS_IDENTITY_PROFILE: profile }, headers: { Authorization: `Bearer ${secret}` },
+      compatible: health => health?.service === 'neighborlens-identity-api' && health.protocol === 1 &&
+        health.ocr === true && health.fraud === fraud && health.model === model && health.profile === profile,
+      identity: true, fraud, model
     });
   }
-
   return services;
 }
 

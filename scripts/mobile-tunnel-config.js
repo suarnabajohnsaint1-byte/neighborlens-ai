@@ -41,12 +41,15 @@ function checkOrigin() {
 async function main() {
   const original = await fs.readFile(envFile, 'utf8');
   const config = parseEnv(original);
+  const localOcrEnrollment = config.DB_NAME === 'neighborlens_ai' &&
+    (config.REGISTRATION_LOCAL_OCR_ENROLLMENT_ENABLED ?? config.REGISTRATION_LOCAL_DATABASE_TEST_ENABLED) === 'true' &&
+    config.REGISTRATION_ALLOW_OUTSIDE_BACOLOD_SCAN === 'true';
   if (config.NODE_ENV !== 'development' || config.VERCEL || !loopback.test(config.HOST || '') ||
       !loopback.test(config.DB_HOST || '127.0.0.1') || (config.DB_DRIVER || 'mysql') !== 'mysql' ||
-      (config.DB_TARGET || 'local') !== 'local' || !/^[a-zA-Z0-9_]+_test$/.test(config.DB_NAME || '') ||
+      (config.DB_TARGET || 'local') !== 'local' || (!/^[a-zA-Z0-9_]+_test$/.test(config.DB_NAME || '') && !localOcrEnrollment) ||
       Number(config.PORT || 3000) !== Number(port) || config.REGISTRATION_BASIC_CITIZEN_ENABLED !== 'true' ||
       config.REGISTRATION_FRAUD_SCREENING_ENABLED !== 'false' || (config.IDENTITY_RESEARCH_MODEL || 'none') !== 'none') {
-    throw new Error('Mobile testing requires loopback development, a local MySQL _test database, and OCR-only registration.');
+    throw new Error('Mobile testing requires loopback development, an approved local MySQL database, and OCR-only registration.');
   }
   const qr = require(path.join(path.dirname(qrCommand), 'node_modules', 'qrcode-terminal'));
   if (!hostname) {

@@ -12,6 +12,7 @@
     PAIR_MISMATCH: 'PAIR_MISMATCH',
     UNSUPPORTED: 'UNSUPPORTED',
     AUTH_ERROR: 'AUTH_ERROR',
+    ACCESS_DENIED: 'ACCESS_DENIED',
     AI_SERVICE_ERROR: 'AI_SERVICE_ERROR',
     VALIDATION_ERROR: 'VALIDATION_ERROR',
     INVALID_EVIDENCE: 'INVALID_EVIDENCE',
@@ -19,7 +20,7 @@
     EVIDENCE_REVIEW_REQUIRED: 'EVIDENCE_REVIEW_REQUIRED'
   });
 
-  const BLOCKED = [STATES.AUTH_ERROR, STATES.INVALID_EVIDENCE, STATES.DUPLICATE_EVIDENCE, STATES.VALIDATION_ERROR];
+  const BLOCKED = [STATES.AUTH_ERROR, STATES.ACCESS_DENIED, STATES.INVALID_EVIDENCE, STATES.DUPLICATE_EVIDENCE, STATES.VALIDATION_ERROR];
 
   const REVIEW_REASONS = Object.freeze({
     EVIDENCE_VERIFIER_UNAVAILABLE: 'Automatic evidence verification is unavailable.',
@@ -41,6 +42,7 @@
     PAIR_MISMATCH: 'Photos Disagree',
     UNSUPPORTED: 'Unsupported Damage Type',
     AUTH_ERROR: 'Sign-in Required',
+    ACCESS_DENIED: 'Report access restricted',
     AI_SERVICE_ERROR: 'AI Service Unavailable',
     VALIDATION_ERROR: 'Invalid Photo',
     INVALID_EVIDENCE: 'Unsuitable photos',
@@ -225,6 +227,8 @@
         return (
           photos.find((photo) => photo.state === STATES.AUTH_ERROR)?.error || 'Authentication is required.'
         );
+      case STATES.ACCESS_DENIED:
+        return photos.find(photo => photo.state === state)?.error || 'Your account does not have access to damage assessment.';
       case STATES.VALIDATION_ERROR:
         return (
           photos.find((photo) => photo.state === STATES.VALIDATION_ERROR)?.error ||

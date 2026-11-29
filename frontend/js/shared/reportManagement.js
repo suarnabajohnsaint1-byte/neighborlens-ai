@@ -241,10 +241,12 @@
             const report = root.ReportCard.adapt(input), id = report.backendId ?? report.id, summary = root.ReportCard.summary(report);
             const vision = !report.originalAi && report.visionDetected ? '<span class="rm-label" title="Detected by Vision AI">AI</span>' : '';
             const origin = `<p>${escape(summary.correction || (report.citizenCategory ? `Citizen category: ${report.citizenCategory}` : summary.detail))}</p>`;
-            const suggested = !report.ai_classification && ['MINOR', 'MAJOR'].includes(report.suggestedClassification);
-            const classKey = root.ReportVocabulary.classification(report.ai_classification || report.suggestedClassification);
+            const demo = report.demoDamageCategory ? report.demoSeverity : null;
+            const suggested = !report.ai_classification && (['MINOR', 'MAJOR'].includes(report.suggestedClassification) || ['MINOR', 'MAJOR'].includes(demo?.classification));
+            const classKey = root.ReportVocabulary.classification(report.ai_classification || report.suggestedClassification || demo?.classification);
             const classification = `<span class="rm-label">${escape(`${suggested ? 'AI suggested ' : ''}${{ MAJOR: 'Major', MINOR: 'Minor', UNCLASSIFIED: 'Unclassified' }[classKey]}`)}</span>`;
-            const priority = `<span class="rm-label">${escape(root.ReportVocabulary.priority(report.ai_priority) || 'Unprioritized')}</span>`;
+            const effectivePriority = report.ai_priority || demo?.priority || (classKey === 'MAJOR' ? 'High' : classKey === 'MINOR' ? 'Low' : null);
+            const priority = `<span class="rm-label">${escape(root.ReportVocabulary.priority(effectivePriority) || 'Unprioritized')}</span>`;
             const status = `<span class="mr-status" data-status="${escape(report.status)}">${escape(root.ReportVocabulary.statuses[report.status] || 'Unknown status')}</span>`;
             const detailsUrl = root.reportDetailsUrl?.(report) || (id ? `report-details.html?id=${id}` : null);
             const viewAction = detailsUrl

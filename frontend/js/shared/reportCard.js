@@ -14,7 +14,7 @@
         const original = damage.fields.find(([label]) => label === 'Original YOLO prediction')?.[1];
         const detected = Boolean(original);
         return { title: detected && !damage.corrected ? original : damage.title,
-            detail: detected ? `AI detected: ${original}${report.originalAi.suggested_category ? ` (${report.originalAi.suggested_category})` : ''}`
+            detail: detected ? `AI detected: ${original}${report.originalAi && report.originalAi.suggested_category ? ` (${report.originalAi.suggested_category})` : ''}`
                 : report.originalAi ? `AI result: ${damage.fields[0]?.[1] || 'Not available'}` : damage.note,
             detected, correction: damage.corrected ? `Citizen correction: ${report.citizenCategory}` : null };
     }
@@ -43,9 +43,11 @@
     function gridCard(report, item, id, apiBase, detailsUrl, compact, printAction) {
         const title = displayTitle(report, item);
         const date = presentation.date(report.created_at, { dateOnly: true });
-        const suggested = !report.ai_classification && ['MINOR', 'MAJOR'].includes(report.suggestedClassification);
-        const classification = vocabulary.classification(report.ai_classification || report.suggestedClassification);
-        const priority = vocabulary.priority(report.ai_priority);
+        const demo = report.demoDamageCategory ? report.demoSeverity : null;
+        const suggested = !report.ai_classification && (['MINOR', 'MAJOR'].includes(report.suggestedClassification) || ['MINOR', 'MAJOR'].includes(demo?.classification));
+        const classification = vocabulary.classification(report.ai_classification || report.suggestedClassification || demo?.classification);
+        const effectivePriority = report.ai_priority || demo?.priority || (classification === 'MAJOR' ? 'High' : classification === 'MINOR' ? 'Low' : null);
+        const priority = vocabulary.priority(effectivePriority);
         const link = /^report-details\.html\?id=[1-9]\d*$/.test(detailsUrl || '') ? detailsUrl : null;
         const action = detailsUrl === undefined
             ? `<button type="button" class="report-card-open" data-action="view" aria-label="View details for report ${escape(id)}">View details<i class="bx bx-right-arrow-alt" aria-hidden="true"></i></button>`

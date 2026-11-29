@@ -47,8 +47,14 @@
     }
 
     const body = await response.json().catch(() => ({}));
-    if (response.status === 401 || response.status === 403) {
+    if (response.status === 401) {
       throw new AiClientError('AUTH_ERROR', body.error || 'Authentication is required.', response.status);
+    }
+    if (response.status === 403) {
+      const message = body.code === 'IDENTITY_VERIFICATION_REQUIRED'
+        ? 'You are signed in. Verify your identity before running damage assessment or submitting reports.'
+        : body.error || 'Your account does not have access to damage assessment.';
+      throw new AiClientError('ACCESS_DENIED', message, response.status, body.code);
     }
     if (!response.ok) {
       if ([400, 413, 415, 422].includes(response.status)) {
